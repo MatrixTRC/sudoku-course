@@ -176,6 +176,8 @@
     });
 
     document.querySelector('#reset').addEventListener('click', () => {
+      if (!window.confirm('Reset the puzzle? Your entries will be cleared.')) return;
+
       inputs.forEach(input => { input.value = ''; });
       status.textContent = '';
     });
