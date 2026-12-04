@@ -6,16 +6,9 @@
   <title>Sudoku</title>
   <style>
     :root {
-      color-scheme: dark;
       font-family: system-ui, sans-serif;
-      color: #eef4ff;
-      background: #101723;
-      --board: #141f30;
-      --clue: #25344b;
-      --grid-line: #788da8;
-      --box-line: #acbfd7;
-      --entry: #a7deff;
-      --focus: #8bd5ff;
+      color: #17233b;
+      background: #f3f6fb;
     }
 
     body {
@@ -31,7 +24,7 @@
     h1 { margin: 0; }
 
     #instructions {
-      color: #bdcbe0;
+      color: #46546d;
       line-height: 1.5;
       margin: 0.5rem 0 1.25rem;
     }
@@ -40,20 +33,20 @@
       width: 100%;
       table-layout: fixed;
       border-collapse: collapse;
-      border: 3px solid var(--box-line);
-      background: var(--board);
+      border: 3px solid #273851;
+      background: white;
     }
 
     td {
       padding: 0;
-      border: 1px solid var(--grid-line);
+      border: 1px solid #a1afc2;
       text-align: center;
     }
 
-    td:nth-child(3n):not(:last-child) { border-right: 3px solid var(--box-line); }
-    tr:nth-child(3n):not(:last-child) td { border-bottom: 3px solid var(--box-line); }
+    td:nth-child(3n):not(:last-child) { border-right: 3px solid #273851; }
+    tr:nth-child(3n):not(:last-child) td { border-bottom: 3px solid #273851; }
 
-    .clue { background: var(--clue); }
+    .clue { background: #e2e9f4; }
 
     .clue span, td input {
       display: grid;
@@ -70,14 +63,14 @@
       border: 0;
       border-radius: 0;
       background: transparent;
-      color: var(--entry);
+      color: #174ca2;
       text-align: center;
     }
 
     td input:focus {
-      outline: 2px solid var(--focus);
+      outline: 2px solid #235bb3;
       outline-offset: -2px;
-      background: #203b55;
+      background: #edf4ff;
     }
 
     .actions {
@@ -89,7 +82,7 @@
 
     button {
       padding: 0.6rem 1rem;
-      border: 1px solid var(--grid-line);
+      border: 1px solid #273851;
       border-radius: 0.45rem;
       font: inherit;
       font-weight: 600;
@@ -97,26 +90,13 @@
     }
 
     button:focus-visible {
-      outline: 2px solid var(--focus);
+      outline: 2px solid #235bb3;
       outline-offset: 3px;
     }
 
-    #check { background: #235380; color: #fff; }
-    #check:hover { background: #2c6190; }
-    #reset { background: var(--clue); color: inherit; }
-    #reset:hover { background: #30425d; }
-
-    #status {
-      min-height: 1.5em;
-      color: #c9e5ff;
-      font-weight: 600;
-    }
-
-    #status:not(:empty) {
-      padding: 0.6rem 0.85rem;
-      border-radius: 0.45rem;
-      background: #192b44;
-    }
+    #check { background: #174ca2; color: white; }
+    #reset { background: white; color: #17233b; }
+    #status { min-height: 1.5em; font-weight: 600; }
   </style>
 </head>
 <body>
