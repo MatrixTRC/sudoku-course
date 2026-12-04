@@ -74,6 +74,14 @@
       background: #edf4ff;
     }
 
+    td.matching-number { background: #fff0b3; }
+    td.matching-number input:focus { background: transparent; }
+
+    .clue span:focus {
+      outline: 2px solid #235bb3;
+      outline-offset: -2px;
+    }
+
     .pencil-notes {
       position: absolute;
       inset: 0;
@@ -158,6 +166,7 @@
     });
 
     const resetCells = [];
+    let selectedCell = null;
     const cells = puzzle.map((digits, row) => {
       const tr = board.insertRow();
       return Array.from(digits, (digit, column) => {
@@ -166,6 +175,8 @@
           td.className = 'clue';
           const clue = document.createElement('span');
           clue.textContent = digit;
+          clue.tabIndex = 0;
+          clue.setAttribute('aria-label', `Row ${row + 1}, column ${column + 1}, locked ${digit}`);
           td.append(clue);
           return clue;
         }
@@ -212,6 +223,7 @@
             if (answer) notes.clear();
           }
           render();
+          selectCell(input);
           status.textContent = '';
         });
         input.addEventListener('keydown', event => {
@@ -232,6 +244,27 @@
         return input;
       });
     });
+
+    function updateHighlights() {
+      const digit = selectedCell?.value ?? selectedCell?.textContent ?? '';
+      cells.flat().forEach(cell => {
+        const value = cell.value ?? cell.textContent;
+        cell.parentElement.classList.toggle('matching-number', digit !== '' && value === digit);
+      });
+    }
+
+    function selectCell(cell) {
+      selectedCell = cell;
+      updateHighlights();
+    }
+
+    function selectFromEvent(event) {
+      const td = event.target.closest('td');
+      if (td) selectCell(td.firstElementChild);
+    }
+
+    board.addEventListener('click', selectFromEvent);
+    board.addEventListener('focusin', selectFromEvent);
 
     document.querySelector('#check').addEventListener('click', () => {
       const values = cells.map(row => row.map(cell => cell.value ?? cell.textContent));
@@ -256,6 +289,7 @@
       if (!window.confirm('Reset the puzzle? Your entries and notes will be cleared.')) return;
 
       resetCells.forEach(resetCell => resetCell());
+      selectCell(null);
       status.textContent = '';
     });
   </script>
