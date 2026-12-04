@@ -38,6 +38,7 @@
     }
 
     td {
+      position: relative;
       padding: 0;
       border: 1px solid #a1afc2;
       text-align: center;
@@ -73,6 +74,22 @@
       background: #edf4ff;
     }
 
+    .pencil-notes {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      pointer-events: none;
+      color: #46546d;
+      font: 500 clamp(0.65rem, 2.5vw, 0.85rem) / 1 system-ui, sans-serif;
+    }
+
+    .pencil-notes span {
+      display: grid;
+      place-items: center;
+    }
+
     .actions {
       display: flex;
       flex-wrap: wrap;
@@ -96,17 +113,20 @@
 
     #check { background: #174ca2; color: white; }
     #reset { background: white; color: #17233b; }
+    #notes { background: white; color: #17233b; }
+    #notes[aria-pressed="true"] { background: #174ca2; color: white; }
     #status { min-height: 1.5em; font-weight: 600; }
   </style>
 </head>
 <body>
   <main>
     <h1>Sudoku</h1>
-    <p id="instructions">Fill each row, column, and 3 &times; 3 box with the digits 1 to 9, without repeats. The shaded clues are locked.</p>
+    <p id="instructions">Fill each row, column, and 3 &times; 3 box with the digits 1 to 9, without repeats. The shaded clues are locked. Turn Notes on to record candidates in empty cells; enter a digit again to remove it. Turn Notes off to enter an answer. Clear an answer before adding notes; Backspace or Delete clears a cell's notes.</p>
     <table aria-label="Sudoku board" aria-describedby="instructions">
       <tbody id="board"></tbody>
     </table>
     <div class="actions">
+      <button id="notes" type="button" aria-pressed="false">Notes: Off</button>
       <button id="check" type="button">Check Solution</button>
       <button id="reset" type="button">Reset</button>
     </div>
@@ -128,7 +148,15 @@
 
     const board = document.querySelector('#board');
     const status = document.querySelector('#status');
-    const inputs = [];
+    const notesButton = document.querySelector('#notes');
+    let notesMode = false;
+    notesButton.addEventListener('click', () => {
+      notesMode = !notesMode;
+      notesButton.setAttribute('aria-pressed', String(notesMode));
+      notesButton.textContent = notesMode ? 'Notes: On' : 'Notes: Off';
+    });
+
+    const resetCells = [];
     const cells = puzzle.map((digits, row) => {
       const tr = board.insertRow();
       return Array.from(digits, (digit, column) => {
@@ -145,13 +173,61 @@
         input.type = 'text';
         input.inputMode = 'numeric';
         input.autocomplete = 'off';
-        input.setAttribute('aria-label', `Row ${row + 1}, column ${column + 1}`);
-        input.addEventListener('input', () => {
-          input.value = input.value.replace(/[^1-9]/g, '').slice(0, 1);
+        const label = `Row ${row + 1}, column ${column + 1}`;
+        const notes = new Set();
+        let answer = '';
+        const notesGrid = document.createElement('div');
+        notesGrid.className = 'pencil-notes';
+        notesGrid.setAttribute('aria-hidden', 'true');
+        const noteSlots = Array.from({ length: 9 }, () => {
+          const slot = document.createElement('span');
+          notesGrid.append(slot);
+          return slot;
+        });
+        const render = () => {
+          input.value = answer;
+          noteSlots.forEach((slot, index) => {
+            const digit = String(index + 1);
+            slot.textContent = notes.has(digit) ? digit : '';
+          });
+          const candidates = [...notes].sort().join(', ');
+          input.setAttribute('aria-label', candidates ? `${label}, notes: ${candidates}` : label);
+        };
+        input.addEventListener('input', event => {
+          const deleting = event.inputType?.startsWith('delete') || input.value === '';
+          if (deleting) {
+            answer = '';
+            notes.clear();
+          } else if (notesMode) {
+            if (!answer) {
+              const digit = (event.data ?? input.value).replace(/[^1-9]/g, '').slice(0, 1);
+              if (digit) {
+                if (notes.has(digit)) notes.delete(digit);
+                else notes.add(digit);
+              }
+            }
+          } else {
+            answer = input.value.replace(/[^1-9]/g, '').slice(0, 1);
+            if (answer) notes.clear();
+          }
+          render();
           status.textContent = '';
         });
-        td.append(input);
-        inputs.push(input);
+        input.addEventListener('keydown', event => {
+          if (!answer && notes.size && (event.key === 'Backspace' || event.key === 'Delete')) {
+            event.preventDefault();
+            notes.clear();
+            render();
+            status.textContent = '';
+          }
+        });
+        render();
+        td.append(input, notesGrid);
+        resetCells.push(() => {
+          answer = '';
+          notes.clear();
+          render();
+        });
         return input;
       });
     });
@@ -176,9 +252,9 @@
     });
 
     document.querySelector('#reset').addEventListener('click', () => {
-      if (!window.confirm('Reset the puzzle? Your entries will be cleared.')) return;
+      if (!window.confirm('Reset the puzzle? Your entries and notes will be cleared.')) return;
 
-      inputs.forEach(input => { input.value = ''; });
+      resetCells.forEach(resetCell => resetCell());
       status.textContent = '';
     });
   </script>
