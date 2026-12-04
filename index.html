@@ -120,7 +120,8 @@
     }
 
     #check { background: #174ca2; color: white; }
-    #reset { background: white; color: #17233b; }
+    #reset, #undo { background: white; color: #17233b; }
+    button:disabled { opacity: 0.5; cursor: default; }
     #notes { background: white; color: #17233b; }
     #notes[aria-pressed="true"] { background: #174ca2; color: white; }
     #status { min-height: 1.5em; font-weight: 600; }
@@ -136,6 +137,7 @@
     <p>Use pencil notes to record possible numbers in empty cells.</p>
     <div class="actions">
       <button id="notes" type="button" aria-pressed="false">Notes: Off</button>
+      <button id="undo" type="button" disabled>Undo</button>
       <button id="check" type="button">Check Solution</button>
       <button id="reset" type="button">Reset</button>
     </div>
@@ -158,6 +160,15 @@
     const board = document.querySelector('#board');
     const status = document.querySelector('#status');
     const notesButton = document.querySelector('#notes');
+    const undoButton = document.querySelector('#undo');
+    const undoHistory = [];
+    undoButton.addEventListener('click', () => {
+      const undo = undoHistory.pop();
+      if (!undo) return;
+      undo();
+      undoButton.disabled = undoHistory.length === 0;
+      status.textContent = '';
+    });
     let notesMode = false;
     notesButton.addEventListener('click', () => {
       notesMode = !notesMode;
@@ -205,7 +216,22 @@
           const candidates = [...notes].sort().join(', ');
           input.setAttribute('aria-label', candidates ? `${label}, notes: ${candidates}` : label);
         };
+        const recordEdit = (previousAnswer, previousNotes) => {
+          if (answer === previousAnswer && notes.size === previousNotes.length
+            && previousNotes.every(digit => notes.has(digit))) return;
+
+          undoHistory.push(() => {
+            answer = previousAnswer;
+            notes.clear();
+            previousNotes.forEach(digit => notes.add(digit));
+            render();
+            selectCell(input);
+          });
+          undoButton.disabled = false;
+        };
         input.addEventListener('input', event => {
+          const previousAnswer = answer;
+          const previousNotes = [...notes];
           const deleting = event.inputType?.startsWith('delete') || input.value === '';
           if (deleting) {
             answer = '';
@@ -222,6 +248,7 @@
             answer = input.value.replace(/[^1-9]/g, '').slice(0, 1);
             if (answer) notes.clear();
           }
+          recordEdit(previousAnswer, previousNotes);
           render();
           selectCell(input);
           status.textContent = '';
@@ -229,7 +256,9 @@
         input.addEventListener('keydown', event => {
           if (!answer && notes.size && (event.key === 'Backspace' || event.key === 'Delete')) {
             event.preventDefault();
+            const previousNotes = [...notes];
             notes.clear();
+            recordEdit(answer, previousNotes);
             render();
             status.textContent = '';
           }
@@ -289,6 +318,8 @@
       if (!window.confirm('Reset the puzzle? Your entries and notes will be cleared.')) return;
 
       resetCells.forEach(resetCell => resetCell());
+      undoHistory.length = 0;
+      undoButton.disabled = true;
       selectCell(null);
       status.textContent = '';
     });
