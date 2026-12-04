@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sudoku</title>
+  <style>
+    :root {
+      font-family: system-ui, sans-serif;
+      color: #17233b;
+      background: #f3f6fb;
+    }
+
+    body {
+      margin: 0;
+      padding: clamp(1rem, 5vw, 3rem) 1rem;
+    }
+
+    main {
+      max-width: 29rem;
+      margin: auto;
+    }
+
+    h1 { margin: 0; }
+
+    #instructions {
+      color: #46546d;
+      line-height: 1.5;
+      margin: 0.5rem 0 1.25rem;
+    }
+
+    table {
+      width: 100%;
+      table-layout: fixed;
+      border-collapse: collapse;
+      border: 3px solid #273851;
+      background: white;
+    }
+
+    td {
+      padding: 0;
+      border: 1px solid #a1afc2;
+      text-align: center;
+    }
+
+    td:nth-child(3n):not(:last-child) { border-right: 3px solid #273851; }
+    tr:nth-child(3n):not(:last-child) td { border-bottom: 3px solid #273851; }
+
+    .clue { background: #e2e9f4; }
+
+    .clue span, td input {
+      display: grid;
+      place-items: center;
+      box-sizing: border-box;
+      width: 100%;
+      aspect-ratio: 1;
+      font: 700 clamp(1rem, 5vw, 1.5rem) / 1 system-ui, sans-serif;
+    }
+
+    td input {
+      appearance: none;
+      padding: 0;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+      color: #174ca2;
+      text-align: center;
+    }
+
+    td input:focus {
+      outline: 2px solid #235bb3;
+      outline-offset: -2px;
+      background: #edf4ff;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      margin-top: 1.25rem;
+    }
+
+    button {
+      padding: 0.6rem 1rem;
+      border: 1px solid #273851;
+      border-radius: 0.45rem;
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    button:focus-visible {
+      outline: 2px solid #235bb3;
+      outline-offset: 3px;
+    }
+
+    #check { background: #174ca2; color: white; }
+    #reset { background: white; color: #17233b; }
+    #status { min-height: 1.5em; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Sudoku</h1>
+    <p id="instructions">Fill each row, column, and 3 &times; 3 box with the digits 1 to 9, without repeats. The shaded clues are locked.</p>
+    <table aria-label="Sudoku board" aria-describedby="instructions">
+      <tbody id="board"></tbody>
+    </table>
+    <div class="actions">
+      <button id="check" type="button">Check Solution</button>
+      <button id="reset" type="button">Reset</button>
+    </div>
+    <p id="status" role="status"></p>
+    <noscript><p>Enable JavaScript in your browser to play Sudoku.</p></noscript>
+  </main>
+  <script>
+    const puzzle = [
+      '530070000',
+      '600195000',
+      '098000060',
+      '800060003',
+      '400803001',
+      '700020006',
+      '060000280',
+      '000419005',
+      '000080079'
+    ];
+
+    const board = document.querySelector('#board');
+    const status = document.querySelector('#status');
+    const inputs = [];
+    const cells = puzzle.map((digits, row) => {
+      const tr = board.insertRow();
+      return Array.from(digits, (digit, column) => {
+        const td = tr.insertCell();
+        if (digit !== '0') {
+          td.className = 'clue';
+          const clue = document.createElement('span');
+          clue.textContent = digit;
+          td.append(clue);
+          return clue;
+        }
+
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.inputMode = 'numeric';
+        input.autocomplete = 'off';
+        input.setAttribute('aria-label', `Row ${row + 1}, column ${column + 1}`);
+        input.addEventListener('input', () => {
+          input.value = input.value.replace(/[^1-9]/g, '').slice(0, 1);
+          status.textContent = '';
+        });
+        td.append(input);
+        inputs.push(input);
+        return input;
+      });
+    });
+
+    document.querySelector('#check').addEventListener('click', () => {
+      const values = cells.map(row => row.map(cell => cell.value ?? cell.textContent));
+      if (values.some(row => row.includes(''))) {
+        status.textContent = 'Incomplete: Fill every empty cell.';
+        return;
+      }
+
+      const columns = values.map((_, column) => values.map(row => row[column]));
+      const boxes = values.map((_, box) => {
+        const top = Math.floor(box / 3) * 3;
+        const left = (box % 3) * 3;
+        return values.slice(top, top + 3).flatMap(row => row.slice(left, left + 3));
+      });
+      const valid = [...values, ...columns, ...boxes].every(group => new Set(group).size === 9);
+      status.textContent = valid
+        ? 'Solved! You completed the puzzle.'
+        : 'Incorrect: A row, column, or box contains repeated digits.';
+    });
+
+    document.querySelector('#reset').addEventListener('click', () => {
+      inputs.forEach(input => { input.value = ''; });
+      status.textContent = '';
+    });
+  </script>
+</body>
+</html>
